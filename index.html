@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Risk Ladder™ Demo</title>
+<style>
+body {
+    background: #0d0f1a;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+h1 {
+    color: #00ffcc;
+}
+
+#ladder {
+    margin: 20px auto;
+    width: 200px;
+}
+
+.step {
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 6px;
+    background: #1a1d2e;
+    transition: 0.3s;
+}
+
+.active {
+    background: #00ffcc;
+    color: black;
+}
+
+.heat {
+    background: #ff004c !important;
+    animation: pulse 0.6s infinite alternate;
+}
+
+.golden {
+    box-shadow: 0 0 15px gold;
+}
+
+@keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+}
+
+button {
+    padding: 10px 20px;
+    margin: 10px;
+    background: #00ffcc;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.8;
+}
+
+#status {
+    margin-top: 15px;
+    font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<h1>Risk Ladder™</h1>
+
+<div id="ladder"></div>
+
+<input type="number" id="bet" placeholder="Bet Amount" value="10">
+<br>
+<button onclick="climb()">CLIMB</button>
+<button onclick="cashOut()">CASH OUT</button>
+
+<div id="status"></div>
+
+<script>
+let multipliers = [1.05,1.15,1.35,1.7,2.5,4,7,15,50,250];
+let failRates = [0.02,0.03,0.05,0.08,0.12,0.18,0.30,0.45,0.70,0.90];
+
+let currentStep = -1;
+let active = false;
+let goldenMode = false;
+let heatStep = -1;
+
+const ladderDiv = document.getElementById("ladder");
+
+function buildLadder() {
+    ladderDiv.innerHTML = "";
+    multipliers.forEach((mult,i)=>{
+        let div = document.createElement("div");
+        div.className = "step";
+        div.id = "step-"+i;
+        div.innerHTML = mult + "x";
+        ladderDiv.appendChild(div);
+    });
+}
+
+function startRound() {
+    currentStep = -1;
+    active = true;
+    goldenMode = Math.random() < 0.004; // 1 in 250
+    heatStep = Math.floor(Math.random() * multipliers.length);
+    document.getElementById("status").innerHTML = goldenMode ? "🏆 GOLDEN LADDER ACTIVE!" : "";
+    buildLadder();
+}
+
+function climb() {
+    if (!active) startRound();
+    if (currentStep >= multipliers.length-1) return;
+
+    currentStep++;
+    let failChance = failRates[currentStep];
+
+    let stepDiv = document.getElementById("step-"+currentStep);
+
+    if (currentStep === heatStep) {
+        stepDiv.classList.add("heat");
+        failChance *= 2;
+    }
+
+    if (goldenMode) {
+        stepDiv.classList.add("golden");
+    }
+
+    if (Math.random() < failChance) {
+        document.getElementById("status").innerHTML = "💥 COLLAPSED!";
+        active = false;
+        return;
+    }
+
+    stepDiv.classList.add("active");
+}
+
+function cashOut() {
+    if (!active || currentStep < 0) return;
+
+    let bet = parseFloat(document.getElementById("bet").value);
+    let multiplier = multipliers[currentStep];
+
+    if (goldenMode) multiplier *= 1.25;
+
+    let payout = bet * multiplier;
+
+    document.getElementById("status").innerHTML = "💰 Cashed Out: $" + payout.toFixed(2);
+    active = false;
+}
+
+buildLadder();
+</script>
+
+</body>
+</html>
